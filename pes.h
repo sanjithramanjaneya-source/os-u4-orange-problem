@@ -31,9 +31,7 @@ typedef enum {
 
 // ─── Object Identifier ──────────────────────────────────────────────────────
 
-typedef struct {
-    uint8_t hash[HASH_SIZE];
-} ObjectID;
+
 
 // ─── Utility Functions (implement in object.c) ─────────────────────────────
 

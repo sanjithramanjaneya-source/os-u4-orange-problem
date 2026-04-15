@@ -130,8 +130,62 @@ int tree_serialize(const Tree *tree, void **data_out, size_t *len_out) {
 //
 // Returns 0 on success, -1 on error.
 int tree_from_index(ObjectID *id_out) {
-    // TODO: Implement recursive tree building
-    // (See Lab Appendix for logical steps)
-    (void)id_out;
-    return -1;
+
+    Tree tree;
+    tree.count = 0;
+
+    DIR *dir = opendir(".");
+    if (!dir) return -1;
+
+    struct dirent *entry;
+
+    while ((entry = readdir(dir)) != NULL) {
+
+        // skip . and .. and .pes
+        if (strcmp(entry->d_name, ".") == 0 ||
+            strcmp(entry->d_name, "..") == 0 ||
+            strcmp(entry->d_name, ".pes") == 0)
+            continue;
+
+        TreeEntry *e = &tree.entries[tree.count++];
+
+        char path[256];
+        strcpy(path, entry->d_name);
+
+        // get mode
+        e->mode = get_file_mode(path);
+
+        // name
+        strcpy(e->name, entry->d_name);
+
+        // write blob and get hash
+        FILE *fp = fopen(path, "rb");
+        if (!fp) continue;
+
+        fseek(fp, 0, SEEK_END);
+        size_t size = ftell(fp);
+        rewind(fp);
+
+        void *data = malloc(size);
+        fread(data, 1, size, fp);
+        fclose(fp);
+
+        object_write(OBJ_BLOB, data, size, &e->hash);
+
+        free(data);
+    }
+
+    closedir(dir);
+
+    // serialize tree
+    void *data;
+    size_t len;
+
+    tree_serialize(&tree, &data, &len);
+
+    object_write(OBJ_TREE, data, len, id_out);
+
+    free(data);
+
+    return 0;
 }
